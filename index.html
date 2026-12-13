@@ -57,9 +57,11 @@ button{cursor:pointer}
 #balN.neg{color:#ffb4ab}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#ffffff26;border-radius:14px;overflow:hidden;margin-top:16px}
 @media(min-width:760px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.st{background:var(--band);color:#fff;border:0;text-align:left;padding:12px;display:grid;gap:2px;min-height:44px}
+.st{background:var(--band);color:#fff;border:0;text-align:left;padding:12px;display:grid;gap:2px;min-height:44px;align-content:start}
 .st small{font-size:13px;opacity:.85}.st b{font-size:clamp(20px,5.4vw,26px);font-family:"Libre Caslon Text",Georgia,serif}.st b.ng{color:#ffb4ab}
 .st i{font-style:normal;font-size:13px;opacity:.8}
+.st .lf{opacity:1;font-size:15px;background:#ffffff1f;border-radius:8px;padding:6px 8px;margin-top:4px}.st .lf b{font-size:20px;display:block;font-family:"Libre Caslon Text",Georgia,serif}.st .lf b.ng{color:#ffb4ab}
+.st .cb1{opacity:1;margin-top:4px;padding-top:4px;border-top:1px solid #ffffff33}.st .cb1 b{font:inherit;font-weight:700}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
 .btn{border:0;border-radius:12px;min-height:48px;padding:10px 16px;font-weight:600;font-size:16px}
 .big{min-height:56px;font-size:17px}
@@ -286,7 +288,8 @@ function header(p){
   const WL=wallets(p),go=p.expenses?'exp':'';
   $('stats').innerHTML=WHOS.map(w=>{const v=WL[w.id];
    if(w.id==='combined')return `<button class="st" data-whof="combined" data-go="${go}"><small>🤝 Combined · spent</small><b>${rs(v.s)}</b><i>${PAYERS.map(q=>q.emoji+' '+rs(WL.cp[q.id])).join(' · ')}</i></button>`;
-   return `<button class="st" data-whof="${w.id}" data-go="${go}"><small>${w.emoji} ${esc(w.name)} · balance</small><b class="${v.a-v.s<0?'ng':''}">${rs(v.a-v.s)}</b><i>+ ${rs(v.a)} · − ${rs(v.s)}</i></button>`}).join('');
+   const me1=w.id===P1.id;
+   return `<button class="st" data-whof="${w.id}" data-go="${go}"><small>${w.emoji} ${esc(w.name)} · balance${me1?' (without combined)':''}</small><b class="${v.a-v.s<0?'ng':''}">${rs(v.a-v.s)}</b><i>+ ${rs(v.a)} · − ${rs(v.s)}</i>${me1?`<i class="cb1">🤝 My combined paid: <b>− ${rs(WL.cp[P1.id])}</b></i><i class="lf">✅ Actually left: <b class="${v.a-v.s-WL.cp[P1.id]<0?'ng':''}">${rs(v.a-v.s-WL.cp[P1.id])}</b></i>`:''}</button>`}).join('');
  }
  const b=[];
  if(p&&p.addMoney)b.push('<button class="btn big in" data-act="addDep">💰 Add money</button>');
