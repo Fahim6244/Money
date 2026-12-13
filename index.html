@@ -55,10 +55,11 @@ button{cursor:pointer}
 .bal small{display:block;font-size:14px;opacity:.85}
 #balN{font-size:clamp(40px,9vw,56px);display:block;margin-top:4px}
 #balN.neg{color:#ffb4ab}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:#ffffff26;border-radius:14px;overflow:hidden;margin-top:16px}
-.stats div{background:var(--band);padding:10px 12px}
-.stats small{display:block;font-size:13px;opacity:.8}
-.stats b{font-size:18px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#ffffff26;border-radius:14px;overflow:hidden;margin-top:16px}
+@media(min-width:760px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.st{background:var(--band);color:#fff;border:0;text-align:left;padding:12px;display:grid;gap:2px;min-height:44px}
+.st small{font-size:13px;opacity:.85}.st b{font-size:clamp(20px,5.4vw,26px);font-family:"Libre Caslon Text",Georgia,serif}.st b.ng{color:#ffb4ab}
+.st i{font-style:normal;font-size:13px;opacity:.8}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
 .btn{border:0;border-radius:12px;min-height:48px;padding:10px 16px;font-weight:600;font-size:16px}
 .big{min-height:56px;font-size:17px}
@@ -118,6 +119,7 @@ details summary{cursor:pointer;font-weight:600;padding:14px 4px;min-height:44px}
 .wc{text-align:left;border:1px solid var(--rule);background:var(--card);border-radius:14px;padding:12px;display:grid;gap:4px;align-content:start;min-height:44px}
 .wc b{font-size:14px}.wc .num{font-size:clamp(17px,4.6vw,24px)}.wc small{color:var(--mut);font-size:13px;line-height:1.4}
 @media(max-width:420px){.wc{grid-template-columns:1fr auto;align-items:center}.wc small{grid-column:1/-1}}
+.cmb{grid-template-columns:1fr!important;gap:10px;width:100%}.cmb .num{font-size:28px;display:block}.cmb small{display:block}
 .pw{padding:4px 0 8px;border-bottom:1px solid var(--rule)}.pw small{color:var(--mut);font-size:13px}
 .und{display:flex;justify-content:space-between;gap:10px;background:light-dark(#fde2df,#4a1612);color:var(--red);border-radius:10px;padding:10px 12px;margin:12px 0 10px;font-weight:600}
 .pa{margin-top:14px;background:var(--card);border-radius:14px;padding:14px;display:grid;gap:10px}
@@ -158,7 +160,6 @@ nav.tabs button[aria-current=true]{color:var(--teal);font-weight:700}
 <header class="top">
  <div class="wrap">
   <div class="r1"><h1>💼 Money tracker</h1><div class="rt"><span class="chip" id="sync" hidden></span><button class="so" id="so" data-act="out" hidden>Sign out</button></div></div>
-  <div class="bal" id="bal" hidden><small>Balance (added − spent)</small><b class="num" id="balN">Rs 0</b></div>
   <div class="stats" id="stats" hidden></div>
   <div class="acts" id="acts"></div>
  </div>
@@ -186,11 +187,11 @@ const PEOPLE=(Array.isArray(CFG.people)&&CFG.people.length>=2?CFG.people:[{id:'f
 const BOTH={id:'combined',name:'Combined',emoji:'🤝'};
 const PAPA={id:'papa',name:'Papa',emoji:'👴'};
 const WHOS=[...PEOPLE,PAPA,BOTH],WM=Object.fromEntries(WHOS.map(w=>[w.id,w]));
-const DWHOS=[...PEOPLE,BOTH];
+const DWHOS=[...PEOPLE,PAPA,BOTH];
 const PAYERS=[...PEOPLE,PAPA];
 const PY=x=>PAYERS.some(p=>p.id===x?.payer)?x.payer:PEOPLE[0].id;
 const W=x=>WM[x?.who]?x.who:'combined';
-const WD=x=>{const w=W(x);return w==='papa'?'combined':w};
+const WD=W;
 const [P1,P2]=PEOPLE;
 const SRC=[['self','🙋','Self'],['papa','👴','Papa'],['other','📦','Other']],SM=Object.fromEntries(SRC.map(x=>[x[0],x]));
 const FR=x=>SM[x?.from]?x.from:'self';
@@ -280,13 +281,12 @@ function header(p){
  $('sync').hidden=!signed||!ready();
  $('sync').textContent=on?(pn?`⏳ Syncing ${pn}`:'✅ Synced'):`📴 Offline${pn?' · '+pn+' saved on phone':''}`;
  const show=!!(p&&p.totals);
- $('bal').hidden=!show;$('stats').hidden=!show;
+ $('stats').hidden=!show;
  if(show){
-  const t=totals(p);
-  $('balN').textContent=rs(t.a-t.s);$('balN').classList.toggle('neg',t.a-t.s<0);
-  const st=[['💰 Total added',t.a],['💸 Total spent',t.s],['🗓️ Spent this month',t.mo]];
-  if(p.schedule)st.push(['📅 Upcoming',sum(S.sch.filter(x=>!x.done))]);
-  $('stats').innerHTML=st.map(([l,v])=>`<div><small>${l}</small><b>${rs(v)}</b></div>`).join('');
+  const WL=wallets(p),go=p.expenses?'exp':'';
+  $('stats').innerHTML=WHOS.map(w=>{const v=WL[w.id];
+   if(w.id==='combined')return `<button class="st" data-whof="combined" data-go="${go}"><small>🤝 Combined · spent</small><b>${rs(v.s)}</b><i>${PAYERS.map(q=>q.emoji+' '+rs(WL.cp[q.id])).join(' · ')}</i></button>`;
+   return `<button class="st" data-whof="${w.id}" data-go="${go}"><small>${w.emoji} ${esc(w.name)} · balance</small><b class="${v.a-v.s<0?'ng':''}">${rs(v.a-v.s)}</b><i>+ ${rs(v.a)} · − ${rs(v.s)}</i></button>`}).join('');
  }
  const b=[];
  if(p&&p.addMoney)b.push('<button class="btn big in" data-act="addDep">💰 Add money</button>');
@@ -296,7 +296,7 @@ function header(p){
 
 function vHome(p){
  const t=today(),m=t.slice(0,7),T=totals(p);
- const k=`<div class="kp"><div><small>Spent today</small><b class="out">${p.expenses?rs(sum(S.exp.filter(e=>e.date===t))):'—'}</b></div><div><small>Spent this month</small><b class="out">${rs(T.mo)}</b></div><div><small>Added this month</small><b class="in">${rs(T.mi)}</b></div><div><small>Balance</small><b>${rs(T.a-T.s)}</b></div></div>`;
+ const k=`<div class="kp"><div><small>Spent today</small><b class="out">${p.expenses?rs(sum(S.exp.filter(e=>e.date===t))):'—'}</b></div><div><small>Spent this month</small><b class="out">${rs(T.mo)}</b></div><div><small>Added this month</small><b class="in">${rs(T.mi)}</b></div><div><small>Entries this month</small><b>${byMon(S.exp,m).length+byMon(S.dep,m).length}</b></div></div>`;
  let bars='';
  if(p.expenses){const cg={};for(const e of byMon(S.exp,m)){const c=CM[e.cat]?e.cat:'other';cg[c]=(cg[c]||0)+(+e.amount||0)}
   const ce=Object.entries(cg).sort((a,b)=>b[1]-a[1]),mx=ce[0]?.[1]||1;
@@ -305,11 +305,9 @@ function vHome(p){
  rec=sortD(rec).slice(0,8);
  const up=p.schedule?S.sch.filter(x=>!x.done).sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999'))).slice(0,3):[];
  const WL=wallets(p),SH=shares(p);
- const go=p.expenses?'exp':'';
- const wl=`<h3 style="margin-top:24px">👛 Wallets</h3><div class="wl">${WHOS.map(w=>{const v=WL[w.id];
-  if(w.id==='papa')return `<button class="wc" data-whof="papa" data-go="${go}"><b>👴 Paid by Papa</b><span class="num out">${rs(v.s)}</span><small>Kharche jo Papa ne khud diye</small></button>`;
-  const cb=w.id==='combined'?`<small>${PAYERS.map(q=>`↳ by ${q.emoji} ${esc(q.name)} ${rs(WL.cp[q.id])}`).join('<br>')}</small>`:'';
-  return `<button class="wc" data-whof="${w.id}" data-go="${go||(p.money?'money':'')}"><b>${w.emoji} ${esc(w.name)}</b><span class="num ${v.a-v.s<0?'out':''}">${rs(v.a-v.s)}</span><small>+ ${rs(v.a)} added<br>− ${rs(v.s)} spent</small>${cb}</button>`}).join('')}</div>`;
+ const go=p.expenses?'exp':'',cv=WL.combined;
+ const wl=`<h3 style="margin-top:24px">🤝 Combined</h3><button class="wc cmb" data-whof="combined" data-go="${go}"><div><small>Total combined spent</small><span class="num out">${rs(cv.s)}</span>${cv.a?`<small>Combined money added ${rs(cv.a)} · left ${rs(cv.a-cv.s)}</small>`:''}</div><div class="pab">${PAYERS.map(q=>`<span>paid by ${q.emoji} ${esc(q.name)} <b>${rs(WL.cp[q.id])}</b></span>`).join('')}</div></button>
+ <p class="note">Combined kharche sirf yahan judte hain. Fahim, Farhan ya Papa ke balance se nahi katte.</p>`;
  const PA=papa(p);
  const pc=`<div class="pa"><div><small>👴 Papa ne diya</small><b class="num">${rs(PA.t)}</b></div><div class="pab">${DWHOS.map(w=>`<span>${w.emoji} ${esc(w.name)} <b>${rs(PA.w[w.id])}</b></span>`).join('')}</div>${S.owner?'<button class="btn ghost" data-act="addPapa">👴 Add money from Papa</button>':''}</div>`;
  const tot=PEOPLE.map(q=>WL[q.id].s+SH[q.id]),mx=Math.max(1,...tot);
@@ -320,7 +318,6 @@ function vHome(p){
  ${(p.money||p.expenses)?`<div style="margin-top:28px"><h3>🕒 Recent activity</h3>${rec.length?rec.map(x=>row(x,x._k,true)).join(''):empty('🌱','Nothing here yet','Add money or an expense to get started.')}</div>`:''}</section>`;
 }
 function vMoney(){
- if(S.who==='papa')S.who='all';
  const l=byWho(byMon(S.dep,S.mon.money),1);
  const sb=`<div class="pab" style="margin-bottom:10px">${SRC.map(x=>`<span>${x[1]} ${x[0]==='self'?'Self':'From '+x[2]} <b>${rs(sum(l.filter(d=>FR(d)===x[0])))}</b></span>`).join('')}</div>`;
  return `<section><div class="sh"><h2>💰 Money in</h2><p class="tot in">+ ${rs(sum(l))}</p></div>${whoChips(S.dep,1)}${chips('money',S.dep)}${sb}${l.length?grouped(l,'dep'):empty('💰','No money added yet',S.owner?'Tap “Add money” above to record the first amount.':'Nothing has been added yet.')}</section>`;
@@ -402,7 +399,7 @@ const send=(b,msg)=>{b.commit().catch(fail);toast(msg+(navigator.onLine?'':' · 
 
 function contrib(kind,x){
  const r={};if(!x)return r;const a=+x.amount||0,w=W(x),ym=String(x.date||'').slice(0,7);
- const ww=kind==='in'&&w==='papa'?'combined':w;r[kind==='in'?'added':'spent']=a;r['w.'+ww+'.'+kind]=a;if(kind==='out'&&w==='combined')r['cp.'+PY(x)]=a;if(kind==='in'){r['src.'+FR(x)]=a;r['pw.'+ww]=FR(x)==='papa'?a:0}if(/^\d{4}-\d{2}$/.test(ym))r['m.'+ym+'.'+kind]=a;
+ const ww=w;r[kind==='in'?'added':'spent']=a;r['w.'+ww+'.'+kind]=a;if(kind==='out'&&w==='combined')r['cp.'+PY(x)]=a;if(kind==='in'){r['src.'+FR(x)]=a;r['pw.'+ww]=FR(x)==='papa'?a:0}if(/^\d{4}-\d{2}$/.test(ym))r['m.'+ym+'.'+kind]=a;
  if(kind==='out'&&w==='combined'){if(x.split)PEOPLE.forEach(q=>r['sh.'+q.id]=+x.split[q.id]||0);else r['sh.undecided']=a}
  return r;
 }
@@ -424,7 +421,7 @@ function openForm(k,item,pre,extra){
  if(k!=='sch'){let dw=item?W(item):(WM[v.who]?v.who:(S.who!=='all'?S.who:''));if(!dw){try{dw=localStorage.getItem('mt-who')}catch(e){}}if(!WM[dw])dw=P1.id;
   if(k==='dep'){let df=item?FR(item):(SM[v.from]?v.from:'');if(!df){try{df=localStorage.getItem('mt-from')}catch(e){}}if(!SM[df])df='self';
    h+=`<div class="f"><label>Money from?</label><div class="cats" role="radiogroup" aria-label="Money from">${SRC.map(x=>`<label class="cat"><input type="radio" name="from" value="${x[0]}" ${x[0]===df?'checked':''}><span>${x[1]} ${x[2]}</span></label>`).join('')}</div></div>`}
-  const L=k==='dep'?DWHOS:WHOS;if(k==='dep'&&dw==='papa')dw='combined';
+  const L=k==='dep'?DWHOS:WHOS;
   h+=`<div class="f"><label>${k==='dep'?'Goes to wallet':'Paid by'}</label><div class="cats" role="radiogroup" aria-label="Whose">${L.map(w=>`<label class="cat"><input type="radio" name="who" value="${w.id}" ${w.id===dw?'checked':''}><span>${w.emoji} ${esc(w.name)}</span></label>`).join('')}</div></div>`;
   if(k==='exp'){const dp=item?PY(item):(PAYERS.some(q=>q.id===v.payer)?v.payer:P1.id);
    h+=`<div class="f" id="pyF" ${dw==='combined'?'':'hidden'}><label>🤝 Combined kis ne diya?</label><div class="cats" role="radiogroup" aria-label="Combined paid by">${PAYERS.map(q=>`<label class="cat"><input type="radio" name="payer" value="${q.id}" ${q.id===dp?'checked':''}><span>${q.emoji} ${esc(q.name)}</span></label>`).join('')}</div></div>`}}
